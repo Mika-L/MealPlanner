@@ -24,7 +24,7 @@ public sealed class GenerateMealIdeasHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(winterStew, quickSalad);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new GenerateMealIdeasHandler(dbContext, _currentUser);
+        var handler = new GenerateMealIdeasHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new GenerateMealIdeasQuery(Season.Summer, null, MaxPrepTimeMinutes: 30, null, Days: 7);
 
         var result = await handler.HandleAsync(query, cancellationToken);
@@ -46,7 +46,7 @@ public sealed class GenerateMealIdeasHandlerTests(MsSqlFixture fixture)
             new Meal(OwnerId, "Repas C", "", Season.AllYear, MealStyle.Quick, 30));
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new GenerateMealIdeasHandler(dbContext, _currentUser);
+        var handler = new GenerateMealIdeasHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new GenerateMealIdeasQuery(null, null, null, null, Days: 2);
 
         var result = await handler.HandleAsync(query, cancellationToken);
@@ -72,7 +72,7 @@ public sealed class GenerateMealIdeasHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(omelette, tomatoSoup);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new GenerateMealIdeasHandler(dbContext, _currentUser);
+        var handler = new GenerateMealIdeasHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new GenerateMealIdeasQuery(null, null, null, IncludeIngredients: ["tomate"], Days: 7);
 
         var result = await handler.HandleAsync(query, cancellationToken);
@@ -98,7 +98,7 @@ public sealed class GenerateMealIdeasHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.Add(gratin);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new GenerateMealIdeasHandler(dbContext, _currentUser);
+        var handler = new GenerateMealIdeasHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new GenerateMealIdeasQuery(null, null, null, IncludeIngredients: ["gruyere"], Days: 7);
 
         var result = await handler.HandleAsync(query, cancellationToken);
@@ -125,7 +125,7 @@ public sealed class GenerateMealIdeasHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(omelette, salad);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new GenerateMealIdeasHandler(dbContext, _currentUser);
+        var handler = new GenerateMealIdeasHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new GenerateMealIdeasQuery(null, null, null, IncludeIngredients: ["jambon"], Days: 7);
 
         var result = await handler.HandleAsync(query, cancellationToken);
@@ -151,7 +151,7 @@ public sealed class GenerateMealIdeasHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(salad, gratin);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new GenerateMealIdeasHandler(dbContext, _currentUser);
+        var handler = new GenerateMealIdeasHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new GenerateMealIdeasQuery(null, null, null, IncludeIngredients: ["jambon", "gruyère"], Days: 7);
 
         var result = await handler.HandleAsync(query, cancellationToken);
@@ -174,7 +174,7 @@ public sealed class GenerateMealIdeasHandlerTests(MsSqlFixture fixture)
         }
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new GenerateMealIdeasHandler(dbContext, _currentUser);
+        var handler = new GenerateMealIdeasHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new GenerateMealIdeasQuery(null, null, null, null, Days: 3);
 
         var result = await handler.HandleAsync(query, cancellationToken);
