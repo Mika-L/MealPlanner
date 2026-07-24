@@ -10,8 +10,10 @@ public enum InvitationStatus
 }
 
 /// <summary>
-/// Invitation d'un utilisateur à rejoindre un <see cref="Household"/>. L'invité doit l'accepter
-/// explicitement (consentement) : rejoindre un foyer met ses recettes en commun.
+/// Invitation entre deux utilisateurs à partager un carnet de recettes. Elle ne référence AUCUN foyer :
+/// le <see cref="Household"/> est résolu (ou créé) uniquement à l'acceptation (voir
+/// <c>RespondToInvitationHandler</c>). L'invité doit accepter explicitement (consentement) : rejoindre un
+/// foyer met ses recettes en commun.
 /// </summary>
 public sealed class HouseholdInvitation
 {
@@ -20,30 +22,40 @@ public sealed class HouseholdInvitation
     {
     }
 
-    public HouseholdInvitation(Guid householdId, Guid invitedUserId, Guid invitedByUserId)
+    public HouseholdInvitation(Guid invitedByUserId, Guid invitedUserId)
     {
         Id = Guid.CreateVersion7();
-        HouseholdId = householdId;
-        InvitedUserId = invitedUserId;
         InvitedByUserId = invitedByUserId;
+        InvitedUserId = invitedUserId;
         Status = InvitationStatus.Pending;
+        CreatedAt = DateTime.UtcNow;
     }
 
     public Guid Id { get; private set; }
 
-    public Guid HouseholdId { get; private set; }
+    /// <summary>Utilisateur à l'origine de l'invitation.</summary>
+    public Guid InvitedByUserId { get; private set; }
 
     /// <summary>Utilisateur invité (destinataire).</summary>
     public Guid InvitedUserId { get; private set; }
 
-    /// <summary>Utilisateur à l'origine de l'invitation.</summary>
-    public Guid InvitedByUserId { get; private set; }
-
     public InvitationStatus Status { get; private set; }
 
-    public void Accept() => Status = InvitationStatus.Accepted;
+    /// <summary>Date de création (UTC), assignée au ctor. Sert à ordonner les invitations.</summary>
+    public DateTime CreatedAt { get; private set; }
 
-    public void Decline() => Status = InvitationStatus.Declined;
+    /// <summary>Date de réponse (UTC) : acceptation, refus ou annulation. <c>null</c> tant que Pending.</summary>
+    public DateTime? RespondedAt { get; private set; }
 
-    public void Cancel() => Status = InvitationStatus.Cancelled;
+    public void Accept() => Respond(InvitationStatus.Accepted);
+
+    public void Decline() => Respond(InvitationStatus.Declined);
+
+    public void Cancel() => Respond(InvitationStatus.Cancelled);
+
+    private void Respond(InvitationStatus status)
+    {
+        Status = status;
+        RespondedAt = DateTime.UtcNow;
+    }
 }

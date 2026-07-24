@@ -33,16 +33,19 @@ internal sealed class GetHouseholdHandler(
 
         var incoming = await dbContext.HouseholdInvitations
             .Where(invitation => invitation.InvitedUserId == me && invitation.Status == InvitationStatus.Pending)
-            .OrderBy(invitation => invitation.Id)
+            .OrderBy(invitation => invitation.CreatedAt)
+            .ThenBy(invitation => invitation.Id)
             .ToListAsync(cancellationToken);
 
-        var outgoing = myHouseholdId is { } ownHouseholdId
-            ? await dbContext.HouseholdInvitations
-                .Where(invitation =>
-                    invitation.HouseholdId == ownHouseholdId && invitation.Status == InvitationStatus.Pending)
-                .OrderBy(invitation => invitation.Id)
-                .ToListAsync(cancellationToken)
-            : [];
+        // Invitations envoyées par N'IMPORTE QUEL membre actuel de mon foyer (ou par moi seul sans foyer,
+        // memberUserIds valant alors [me]) : préserve la vue « foyer » côté UI.
+        var outgoing = await dbContext.HouseholdInvitations
+            .Where(invitation =>
+                memberUserIds.Contains(invitation.InvitedByUserId)
+                && invitation.Status == InvitationStatus.Pending)
+            .OrderBy(invitation => invitation.CreatedAt)
+            .ThenBy(invitation => invitation.Id)
+            .ToListAsync(cancellationToken);
 
         // Résolution des profils (membres + contreparties des invitations) en une seule passe.
         var idsToResolve = memberUserIds

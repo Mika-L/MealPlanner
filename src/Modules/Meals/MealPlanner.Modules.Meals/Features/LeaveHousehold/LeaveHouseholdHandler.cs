@@ -25,7 +25,10 @@ internal sealed class LeaveHouseholdHandler(MealsDbContext dbContext, ICurrentUs
         var householdId = membership.HouseholdId;
         dbContext.HouseholdMembers.Remove(membership);
 
-        // Foyer vide après mon départ : on le supprime (les invitations en attente tombent en cascade).
+        // Foyer vide après mon départ : on le supprime. Les invitations ne référencent plus le foyer (elles
+        // sont inter-utilisateurs) : rien ne tombe en cascade, et un foyer resté orphelin — cas d'un double
+        // départ simultané où chacun voit encore l'autre et n'ose pas supprimer — est inoffensif puisque
+        // plus aucune ligne (membre ou invitation) ne pointe dessus.
         var othersRemain = await dbContext.HouseholdMembers
             .AnyAsync(member => member.HouseholdId == householdId && member.UserId != me, cancellationToken);
         if (!othersRemain)

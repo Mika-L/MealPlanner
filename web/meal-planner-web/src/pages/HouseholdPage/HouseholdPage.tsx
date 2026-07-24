@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import type { HouseholdInvitation, HouseholdMember, HouseholdState } from '../../api/householdTypes'
 import {
@@ -24,21 +24,27 @@ export function HouseholdPage() {
   const [busy, setBusy] = useState(false)
   const [confirmingLeave, setConfirmingLeave] = useState(false)
 
-  useEffect(() => {
-    const controller = new AbortController()
-    getHousehold(controller.signal)
+  const loadHousehold = useCallback((signal?: AbortSignal) => {
+    setStatus('loading')
+    setError(null)
+    getHousehold(signal)
       .then((state) => {
         setHousehold(state)
         setStatus('idle')
       })
       .catch((cause) => {
-        if (!controller.signal.aborted) {
+        if (!signal?.aborted) {
           setStatus('error')
           setError(cause instanceof Error ? cause.message : 'Le chargement du foyer a échoué.')
         }
       })
-    return () => controller.abort()
   }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    loadHousehold(controller.signal)
+    return () => controller.abort()
+  }, [loadHousehold])
 
   // Recharge l'état du foyer après une action, en affichant un message de succès.
   const reload = async (successMessage: string) => {
@@ -47,15 +53,22 @@ export function HouseholdPage() {
     setNotice(successMessage)
   }
 
-  const runAction = async (action: () => Promise<void>, successMessage: string) => {
+  // Renvoie true si l'action a réussi, false sinon — les appelants ne réinitialisent
+  // leur UI (champ, confirmation) que sur succès.
+  const runAction = async (
+    action: () => Promise<void>,
+    successMessage: string,
+  ): Promise<boolean> => {
     setBusy(true)
     setNotice(null)
     setError(null)
     try {
       await action()
       await reload(successMessage)
+      return true
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'L\'action a échoué.')
+      return false
     } finally {
       setBusy(false)
     }
@@ -67,8 +80,12 @@ export function HouseholdPage() {
     if (target.length === 0) {
       return
     }
-    void runAction(() => inviteToHousehold(target), `Invitation envoyée à ${target}.`).then(() =>
-      setEmail(''),
+    void runAction(() => inviteToHousehold(target), `Invitation envoyée à ${target}.`).then(
+      (succeeded) => {
+        if (succeeded) {
+          setEmail('')
+        }
+      },
     )
   }
 
@@ -77,6 +94,21 @@ export function HouseholdPage() {
       <>
         <h1>Mon foyer</h1>
         <p role="status">Chargement…</p>
+      </>
+    )
+  }
+
+  // Échec du chargement initial : aucune donnée à afficher, on propose de réessayer.
+  if (household === null) {
+    return (
+      <>
+        <h1>Mon foyer</h1>
+        <p role="alert" className="app__error">
+          {error ?? 'Le chargement du foyer a échoué.'}
+        </p>
+        <button type="button" onClick={() => loadHousehold()}>
+          Réessayer
+        </button>
       </>
     )
   }
@@ -139,10 +171,15 @@ export function HouseholdPage() {
                 {household.incomingInvitations.map((invitation) => (
                   <li key={invitation.id} className="app__card">
                     <p>{label(invitation)} vous invite à rejoindre son foyer.</p>
+                    {household.hasHousehold && (
+                      <p className="app__notice">
+                        Quittez d'abord votre foyer actuel pour accepter cette invitation.
+                      </p>
+                    )}
                     <div className="idea-card__actions">
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || household.hasHousehold}
                         onClick={() =>
                           void runAction(
                             () => respondToInvitation(invitation.id, true),
@@ -208,8 +245,12 @@ export function HouseholdPage() {
                     type="button"
                     disabled={busy}
                     onClick={() =>
-                      void runAction(() => leaveHousehold(), 'Vous avez quitté le foyer.').then(() =>
-                        setConfirmingLeave(false),
+                      void runAction(() => leaveHousehold(), 'Vous avez quitté le foyer.').then(
+                        (succeeded) => {
+                          if (succeeded) {
+                            setConfirmingLeave(false)
+                          }
+                        },
                       )
                     }
                   >

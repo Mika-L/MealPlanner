@@ -6,7 +6,11 @@ namespace MealPlanner.Modules.Meals.Features.GetHousehold;
 /// <summary>État du foyer de l'utilisateur courant : membres et invitations en attente (reçues/envoyées).</summary>
 public sealed record GetHouseholdQuery : IQuery<Result<HouseholdView>>;
 
-/// <summary>Vue du foyer. <see cref="HasHousehold"/> est faux tant que l'utilisateur ne partage avec personne.</summary>
+/// <summary>
+/// Vue du foyer. <see cref="HasHousehold"/> est faux tant que l'utilisateur ne partage avec personne ;
+/// dans ce cas <see cref="Members"/> ne contient que lui-même (<c>[moi]</c>) et
+/// <see cref="OutgoingInvitations"/> ses propres invitations en attente.
+/// </summary>
 public sealed record HouseholdView(
     bool HasHousehold,
     IReadOnlyList<HouseholdMemberView> Members,

@@ -37,8 +37,8 @@ namespace MealPlanner.Modules.Meals.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("HouseholdId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<Guid>("InvitedByUserId")
                         .HasColumnType("uniqueidentifier");
@@ -46,14 +46,19 @@ namespace MealPlanner.Modules.Meals.Infrastructure.Migrations
                     b.Property<Guid>("InvitedUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("HouseholdId");
-
                     b.HasIndex("InvitedUserId");
+
+                    b.HasIndex("InvitedByUserId", "InvitedUserId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 0");
 
                     b.ToTable("Meals_HouseholdInvitations", (string)null);
                 });
@@ -136,15 +141,6 @@ namespace MealPlanner.Modules.Meals.Infrastructure.Migrations
                     b.HasIndex("Name");
 
                     b.ToTable("Meals_Ingredients", (string)null);
-                });
-
-            modelBuilder.Entity("MealPlanner.Modules.Meals.Domain.HouseholdInvitation", b =>
-                {
-                    b.HasOne("MealPlanner.Modules.Meals.Domain.Household", null)
-                        .WithMany()
-                        .HasForeignKey("HouseholdId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("MealPlanner.Modules.Meals.Domain.HouseholdMember", b =>

@@ -46,10 +46,41 @@ internal sealed class RespondToInvitationHandler(MealsDbContext dbContext, ICurr
                 "Vous appartenez déjà à un foyer ; quittez-le avant d'en rejoindre un autre."));
         }
 
+        // Le foyer est résolu à l'acceptation : si l'invitant en a déjà un, je le rejoins ; sinon on le crée
+        // et on y ajoute les DEUX (invitant + invité) dans le même SaveChanges.
+        var inviterHouseholdId = await dbContext.HouseholdMembers
+            .Where(member => member.UserId == invitation.InvitedByUserId)
+            .Select(member => (Guid?)member.HouseholdId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (inviterHouseholdId is { } existingHouseholdId)
+        {
+            dbContext.HouseholdMembers.Add(new HouseholdMember(existingHouseholdId, me));
+        }
+        else
+        {
+            var household = Household.Create();
+            dbContext.Households.Add(household);
+            dbContext.HouseholdMembers.Add(new HouseholdMember(household.Id, invitation.InvitedByUserId));
+            dbContext.HouseholdMembers.Add(new HouseholdMember(household.Id, me));
+        }
+
         // Rejoindre le foyer : mes recettes deviennent automatiquement partagées (union des membres).
-        dbContext.HouseholdMembers.Add(new HouseholdMember(invitation.HouseholdId, me));
         invitation.Accept();
-        await dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Race : une acceptation concurrente (moi ou l'invitant) a déjà inséré une appartenance —
+            // l'index unique sur HouseholdMembers.UserId rejette la seconde. On renvoie un conflit propre
+            // plutôt que de laisser fuiter un 500.
+            return Result.Failure(Error.Conflict(
+                "Household.AlreadyInHousehold",
+                "Vous appartenez déjà à un foyer ; quittez-le avant d'en rejoindre un autre."));
+        }
 
         return Result.Success();
     }

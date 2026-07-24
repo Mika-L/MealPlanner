@@ -15,9 +15,8 @@ internal sealed class GenerateMealIdeasHandler(MealsDbContext dbContext, Househo
         CancellationToken cancellationToken)
     {
         // Les idées piochent dans le catalogue du foyer (tous les membres), ou du seul utilisateur sans foyer.
-        var ownerIds = await householdAccess.GetAccessibleOwnerIdsAsync(cancellationToken);
         var meals = dbContext.Meals
-            .Where(meal => ownerIds.Contains(meal.OwnerId))
+            .Where(householdAccess.IsAccessible())
             .Include(meal => meal.Ingredients)
             .AsQueryable();
 

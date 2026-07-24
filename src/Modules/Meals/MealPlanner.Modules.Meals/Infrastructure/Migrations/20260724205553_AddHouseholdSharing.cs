@@ -12,6 +12,22 @@ namespace MealPlanner.Modules.Meals.Infrastructure.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
+                name: "Meals_HouseholdInvitations",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    InvitedByUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    InvitedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Status = table.Column<int>(type: "int", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    RespondedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Meals_HouseholdInvitations", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Meals_Households",
                 columns: table => new
                 {
@@ -20,27 +36,6 @@ namespace MealPlanner.Modules.Meals.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Meals_Households", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Meals_HouseholdInvitations",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    HouseholdId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    InvitedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    InvitedByUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Meals_HouseholdInvitations", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_Meals_HouseholdInvitations_Meals_Households_HouseholdId",
-                        column: x => x.HouseholdId,
-                        principalTable: "Meals_Households",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -63,9 +58,11 @@ namespace MealPlanner.Modules.Meals.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Meals_HouseholdInvitations_HouseholdId",
+                name: "IX_Meals_HouseholdInvitations_InvitedByUserId_InvitedUserId",
                 table: "Meals_HouseholdInvitations",
-                column: "HouseholdId");
+                columns: new[] { "InvitedByUserId", "InvitedUserId" },
+                unique: true,
+                filter: "[Status] = 0");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Meals_HouseholdInvitations_InvitedUserId",

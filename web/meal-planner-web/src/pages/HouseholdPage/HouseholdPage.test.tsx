@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { HouseholdState } from '../../api/householdTypes'
 import {
-  cancelInvitation,
   getHousehold,
   inviteToHousehold,
   leaveHousehold,
@@ -75,6 +74,30 @@ describe('HouseholdPage', () => {
     expect(await screen.findByText(/Invitation envoyée à conjoint@exemple\.fr/)).toBeInTheDocument()
   })
 
+  it('clears the email field when the invitation succeeds', async () => {
+    const user = await renderPage(state())
+    mockedInvite.mockResolvedValue()
+
+    const input = screen.getByLabelText(/Email de la personne/)
+    await user.type(input, 'conjoint@exemple.fr')
+    await user.click(screen.getByRole('button', { name: 'Inviter' }))
+
+    await screen.findByText(/Invitation envoyée à conjoint@exemple\.fr/)
+    expect(input).toHaveValue('')
+  })
+
+  it('keeps the email field when the invitation fails', async () => {
+    const user = await renderPage(state())
+    mockedInvite.mockRejectedValue(new Error('Aucun utilisateur ne correspond à cet email.'))
+
+    const input = screen.getByLabelText(/Email de la personne/)
+    await user.type(input, 'inconnu@exemple.fr')
+    await user.click(screen.getByRole('button', { name: 'Inviter' }))
+
+    await screen.findByText(/Aucun utilisateur ne correspond à cet email/)
+    expect(input).toHaveValue('inconnu@exemple.fr')
+  })
+
   it('accepts an incoming invitation', async () => {
     const user = await renderPage(
       state({
@@ -102,6 +125,35 @@ describe('HouseholdPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('disables accepting an invitation while already in a household', async () => {
+    await renderPage(
+      state({
+        hasHousehold: true,
+        incomingInvitations: [{ id: 'inv-1', email: 'chef@exemple.fr', displayName: 'Chef' }],
+      }),
+    )
+
+    expect(screen.getByRole('button', { name: 'Accepter' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Refuser' })).toBeEnabled()
+    expect(
+      screen.getByText(/Quittez d'abord votre foyer actuel pour accepter cette invitation/),
+    ).toBeInTheDocument()
+  })
+
+  it('retries loading the household after an initial failure', async () => {
+    const user = userEvent.setup()
+    mockedGet
+      .mockRejectedValueOnce(new Error('Le chargement du foyer a échoué.'))
+      .mockResolvedValue(state())
+    render(<HouseholdPage />)
+
+    await screen.findByText(/Le chargement du foyer a échoué/)
+    await user.click(screen.getByRole('button', { name: 'Réessayer' }))
+
+    expect(await screen.findByRole('heading', { name: 'Membres' })).toBeInTheDocument()
+    expect(mockedGet).toHaveBeenCalledTimes(2)
+  })
+
   it('leaves the household after confirmation', async () => {
     const user = await renderPage(state())
     mockedLeave.mockResolvedValue()
@@ -111,5 +163,16 @@ describe('HouseholdPage', () => {
 
     expect(mockedLeave).toHaveBeenCalled()
     expect(await screen.findByText(/Vous avez quitté le foyer/)).toBeInTheDocument()
+  })
+
+  it('keeps the leave confirmation open when leaving fails', async () => {
+    const user = await renderPage(state())
+    mockedLeave.mockRejectedValue(new Error('La sortie du foyer a échoué.'))
+
+    await user.click(screen.getByRole('button', { name: 'Quitter le foyer' }))
+    await user.click(screen.getByRole('button', { name: 'Oui, quitter' }))
+
+    expect(await screen.findByText(/La sortie du foyer a échoué/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Oui, quitter' })).toBeInTheDocument()
   })
 })

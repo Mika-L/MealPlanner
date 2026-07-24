@@ -13,12 +13,10 @@ internal sealed class UpdateMealHandler(MealsDbContext dbContext, HouseholdAcces
     public async Task<Result> HandleAsync(UpdateMealCommand command, CancellationToken cancellationToken)
     {
         // Édition partagée : on peut modifier n'importe quelle recette du foyer (sinon 404).
-        var ownerIds = await householdAccess.GetAccessibleOwnerIdsAsync(cancellationToken);
         var meal = await dbContext.Meals
+            .Where(householdAccess.IsAccessible())
             .Include(meal => meal.Ingredients)
-            .FirstOrDefaultAsync(
-                meal => meal.Id == command.Id && ownerIds.Contains(meal.OwnerId),
-                cancellationToken);
+            .FirstOrDefaultAsync(meal => meal.Id == command.Id, cancellationToken);
 
         if (meal is null)
         {

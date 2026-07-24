@@ -12,11 +12,9 @@ internal sealed class DeleteMealHandler(MealsDbContext dbContext, HouseholdAcces
     public async Task<Result> HandleAsync(DeleteMealCommand command, CancellationToken cancellationToken)
     {
         // Édition partagée : on peut supprimer n'importe quelle recette du foyer (sinon 404).
-        var ownerIds = await householdAccess.GetAccessibleOwnerIdsAsync(cancellationToken);
         var meal = await dbContext.Meals
-            .FirstOrDefaultAsync(
-                meal => meal.Id == command.Id && ownerIds.Contains(meal.OwnerId),
-                cancellationToken);
+            .Where(householdAccess.IsAccessible())
+            .FirstOrDefaultAsync(meal => meal.Id == command.Id, cancellationToken);
 
         if (meal is null)
         {

@@ -21,6 +21,9 @@ internal sealed class InviteToHouseholdHandler(
         var invitee = await userDirectory.FindByEmailAsync(command.Email.Trim(), cancellationToken);
         if (invitee is null)
         {
+            // Compromis assumé : renvoyer NotFound sur un email inconnu révèle qu'un email n'est PAS
+            // enregistré (énumération d'emails). Acceptable ici : application familiale à petite échelle,
+            // utilisateurs authentifiés, et le retour guide l'invitant qui se serait trompé d'adresse.
             return Result.Failure(Error.NotFound("Household.UserNotFound", "Aucun utilisateur ne correspond à cet email."));
         }
 
@@ -29,6 +32,8 @@ internal sealed class InviteToHouseholdHandler(
             return Result.Failure(Error.Validation("Household.SelfInvite", "Vous ne pouvez pas vous inviter vous-même."));
         }
 
+        // L'invité ne doit appartenir à aucun foyer (n'importe lequel) : rejoindre suppose de partir d'un
+        // carnet privé. Le foyer de l'invitant, lui, n'est plus requis ici — il est résolu/créé à l'acceptation.
         var inviteeHasHousehold = await dbContext.HouseholdMembers
             .AnyAsync(member => member.UserId == invitee.UserId, cancellationToken);
         if (inviteeHasHousehold)
@@ -36,23 +41,9 @@ internal sealed class InviteToHouseholdHandler(
             return Result.Failure(Error.Conflict("Household.AlreadyMember", "Cette personne appartient déjà à un foyer."));
         }
 
-        // Je dois avoir un foyer pour inviter : on le crée à la volée à la première invitation.
-        var householdId = await dbContext.HouseholdMembers
-            .Where(member => member.UserId == me)
-            .Select(member => (Guid?)member.HouseholdId)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (householdId is null)
-        {
-            var household = Household.Create();
-            dbContext.Households.Add(household);
-            dbContext.HouseholdMembers.Add(new HouseholdMember(household.Id, me));
-            householdId = household.Id;
-        }
-
         var alreadyPending = await dbContext.HouseholdInvitations
             .AnyAsync(
-                invitation => invitation.HouseholdId == householdId
+                invitation => invitation.InvitedByUserId == me
                     && invitation.InvitedUserId == invitee.UserId
                     && invitation.Status == InvitationStatus.Pending,
                 cancellationToken);
@@ -61,8 +52,18 @@ internal sealed class InviteToHouseholdHandler(
             return Result.Failure(Error.Conflict("Household.InvitationPending", "Une invitation est déjà en attente pour cette personne."));
         }
 
-        dbContext.HouseholdInvitations.Add(new HouseholdInvitation(householdId.Value, invitee.UserId, me));
-        await dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.HouseholdInvitations.Add(new HouseholdInvitation(me, invitee.UserId));
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Deux POST concurrents ont passé le check ci-dessus : l'index unique filtré
+            // (InvitedByUserId, InvitedUserId) WHERE Status = Pending rejette la seconde insertion.
+            return Result.Failure(Error.Conflict("Household.InvitationPending", "Une invitation est déjà en attente pour cette personne."));
+        }
 
         return Result.Success();
     }

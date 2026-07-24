@@ -15,9 +15,8 @@ internal sealed class ListMealsHandler(MealsDbContext dbContext, HouseholdAccess
         CancellationToken cancellationToken)
     {
         // On voit les recettes de tous les membres de son foyer (ou les siennes seules sans foyer).
-        var ownerIds = await householdAccess.GetAccessibleOwnerIdsAsync(cancellationToken);
         var owned = dbContext.Meals
-            .Where(meal => ownerIds.Contains(meal.OwnerId))
+            .Where(householdAccess.IsAccessible())
             .Include(meal => meal.Ingredients)
             .AsQueryable();
 
