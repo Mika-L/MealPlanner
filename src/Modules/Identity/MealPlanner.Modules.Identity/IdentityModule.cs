@@ -11,6 +11,7 @@ using MealPlanner.Modules.Identity.Features.RefreshToken;
 using MealPlanner.Modules.Identity.Features.Register;
 using MealPlanner.Modules.Identity.Infrastructure;
 using MealPlanner.SharedKernel.Cqrs;
+using MealPlanner.SharedKernel.Integration;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -64,6 +65,9 @@ public static class IdentityModule
         services.AddScoped<IFacebookTokenValidator, FacebookTokenValidator>();
         services.AddScoped<UserRegisteredNotifier>();
         services.AddScoped<ExternalLoginService>();
+
+        // Annuaire consommé par les autres modules (ex. Meals) pour résoudre un utilisateur par email.
+        services.AddScoped<IUserDirectory, UserDirectory>();
 
         services.AddHttpClient(FacebookTokenValidator.HttpClientName,
             client => client.BaseAddress = new Uri("https://graph.facebook.com/v21.0/"));

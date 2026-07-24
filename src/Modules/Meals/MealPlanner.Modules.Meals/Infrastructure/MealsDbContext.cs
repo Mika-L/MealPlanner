@@ -17,6 +17,12 @@ public sealed class MealsDbContext(DbContextOptions<MealsDbContext> options) : D
 
     public DbSet<MealIngredient> Ingredients => Set<MealIngredient>();
 
+    public DbSet<Household> Households => Set<Household>();
+
+    public DbSet<HouseholdMember> HouseholdMembers => Set<HouseholdMember>();
+
+    public DbSet<HouseholdInvitation> HouseholdInvitations => Set<HouseholdInvitation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MealsDbContext).Assembly);

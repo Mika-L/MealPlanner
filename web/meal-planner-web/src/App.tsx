@@ -3,6 +3,7 @@ import { NavLink, Route, Routes, useNavigate } from 'react-router'
 import { useAuth } from './auth'
 import { RequireAuth } from './components/RequireAuth/RequireAuth'
 import { AuthPage } from './pages/AuthPage/AuthPage'
+import { HouseholdPage } from './pages/HouseholdPage/HouseholdPage'
 import { IdeasPage } from './pages/IdeasPage/IdeasPage'
 import { PreferencesPage } from './pages/PreferencesPage/PreferencesPage'
 import { RecipesPage } from './pages/RecipesPage/RecipesPage'
@@ -36,6 +37,7 @@ function App() {
                 Idées de repas
               </NavLink>
               <NavLink to="/recettes">Mes recettes</NavLink>
+              <NavLink to="/foyer">Mon foyer</NavLink>
               <NavLink to="/preferences">Préférences</NavLink>
             </nav>
 
@@ -65,6 +67,14 @@ function App() {
             element={
               <RequireAuth>
                 <RecipesPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/foyer"
+            element={
+              <RequireAuth>
+                <HouseholdPage />
               </RequireAuth>
             }
           />

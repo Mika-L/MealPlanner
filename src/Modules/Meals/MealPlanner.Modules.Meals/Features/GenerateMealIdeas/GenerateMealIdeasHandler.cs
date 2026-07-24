@@ -1,23 +1,22 @@
 using MealPlanner.Modules.Meals.Domain;
 using MealPlanner.Modules.Meals.Infrastructure;
 using MealPlanner.SharedKernel.Cqrs;
-using MealPlanner.SharedKernel.Identity;
 using MealPlanner.SharedKernel.Results;
 
 using Microsoft.EntityFrameworkCore;
 
 namespace MealPlanner.Modules.Meals.Features.GenerateMealIdeas;
 
-internal sealed class GenerateMealIdeasHandler(MealsDbContext dbContext, ICurrentUser currentUser)
+internal sealed class GenerateMealIdeasHandler(MealsDbContext dbContext, HouseholdAccess householdAccess)
     : IQueryHandler<GenerateMealIdeasQuery, Result<GenerateMealIdeasResponse>>
 {
     public async Task<Result<GenerateMealIdeasResponse>> HandleAsync(
         GenerateMealIdeasQuery query,
         CancellationToken cancellationToken)
     {
-        // Les idées ne piochent que dans le catalogue de l'utilisateur courant.
+        // Les idées piochent dans le catalogue du foyer (tous les membres), ou du seul utilisateur sans foyer.
         var meals = dbContext.Meals
-            .Where(meal => meal.OwnerId == currentUser.UserId)
+            .Where(householdAccess.IsAccessible())
             .Include(meal => meal.Ingredients)
             .AsQueryable();
 

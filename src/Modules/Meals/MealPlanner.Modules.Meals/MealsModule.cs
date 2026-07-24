@@ -1,10 +1,15 @@
 using FluentValidation;
 
+using MealPlanner.Modules.Meals.Features.CancelInvitation;
 using MealPlanner.Modules.Meals.Features.CreateMeal;
 using MealPlanner.Modules.Meals.Features.DeleteMeal;
 using MealPlanner.Modules.Meals.Features.GenerateMealIdeas;
+using MealPlanner.Modules.Meals.Features.GetHousehold;
+using MealPlanner.Modules.Meals.Features.InviteToHousehold;
+using MealPlanner.Modules.Meals.Features.LeaveHousehold;
 using MealPlanner.Modules.Meals.Features.ListMeals;
 using MealPlanner.Modules.Meals.Features.ReplaceMealIdea;
+using MealPlanner.Modules.Meals.Features.RespondToInvitation;
 using MealPlanner.Modules.Meals.Features.UpdateMeal;
 using MealPlanner.Modules.Meals.Infrastructure;
 using MealPlanner.SharedKernel.Cqrs;
@@ -29,6 +34,9 @@ public static class MealsModule
 
         services.AddDbContext<MealsDbContext>(options => options.UseSqlServer(connectionString));
 
+        // Résout le périmètre de recettes visibles/éditables (foyer partagé) pour les handlers.
+        services.AddScoped<HouseholdAccess>();
+
         services.AddDispatcher();
         services.AddCqrsHandlersFromAssembly(typeof(MealsModule).Assembly);
         services.AddValidatorsFromAssemblyContaining<GenerateMealIdeasValidator>(includeInternalTypes: true);
@@ -47,6 +55,13 @@ public static class MealsModule
         CreateMealEndpoint.Map(endpoints);
         UpdateMealEndpoint.Map(endpoints);
         DeleteMealEndpoint.Map(endpoints);
+
+        // Partage du carnet de recettes (foyer).
+        GetHouseholdEndpoint.Map(endpoints);
+        InviteToHouseholdEndpoint.Map(endpoints);
+        RespondToInvitationEndpoint.Map(endpoints);
+        CancelInvitationEndpoint.Map(endpoints);
+        LeaveHouseholdEndpoint.Map(endpoints);
         return endpoints;
     }
 

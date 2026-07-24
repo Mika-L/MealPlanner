@@ -26,7 +26,7 @@ public sealed class ReplaceMealIdeaHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(replaced, greekSalad, winterStew);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new ReplaceMealIdeaHandler(dbContext, _currentUser);
+        var handler = new ReplaceMealIdeaHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new ReplaceMealIdeaQuery(
             Season.Summer, null, null, null, Day: 3, replaced.Id, KeptMealIds: [], SeenMealIds: []);
 
@@ -50,7 +50,7 @@ public sealed class ReplaceMealIdeaHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(replaced, kept, free);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new ReplaceMealIdeaHandler(dbContext, _currentUser);
+        var handler = new ReplaceMealIdeaHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new ReplaceMealIdeaQuery(
             null, null, null, null, Day: 1, replaced.Id, KeptMealIds: [kept.Id], SeenMealIds: []);
 
@@ -75,7 +75,7 @@ public sealed class ReplaceMealIdeaHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(replaced, omelette, tomatoSoup);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new ReplaceMealIdeaHandler(dbContext, _currentUser);
+        var handler = new ReplaceMealIdeaHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new ReplaceMealIdeaQuery(
             null, null, null, IncludeIngredients: ["tomate"], Day: 1, replaced.Id, KeptMealIds: [], SeenMealIds: []);
 
@@ -104,7 +104,7 @@ public sealed class ReplaceMealIdeaHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(replaced, keptSalad, hamOmelette, plainRice);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new ReplaceMealIdeaHandler(dbContext, _currentUser);
+        var handler = new ReplaceMealIdeaHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new ReplaceMealIdeaQuery(
             null, null, null, IncludeIngredients: ["jambon"], Day: 1, replaced.Id, KeptMealIds: [keptSalad.Id],
             SeenMealIds: []);
@@ -129,7 +129,7 @@ public sealed class ReplaceMealIdeaHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(replaced, first, second, third);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new ReplaceMealIdeaHandler(dbContext, _currentUser);
+        var handler = new ReplaceMealIdeaHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
 
         // On rejoue « Remplacer » en accumulant l'historique des recettes déjà proposées pour ce jour :
         // chaque appel doit renvoyer une recette encore jamais vue, sans jamais ping-ponger.
@@ -163,7 +163,7 @@ public sealed class ReplaceMealIdeaHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(first, second, current);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new ReplaceMealIdeaHandler(dbContext, _currentUser);
+        var handler = new ReplaceMealIdeaHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new ReplaceMealIdeaQuery(
             null, null, null, null, Day: 1, current.Id,
             KeptMealIds: [], SeenMealIds: [first.Id, second.Id, current.Id]);
@@ -186,7 +186,7 @@ public sealed class ReplaceMealIdeaHandlerTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(replaced, kept);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var handler = new ReplaceMealIdeaHandler(dbContext, _currentUser);
+        var handler = new ReplaceMealIdeaHandler(dbContext, new HouseholdAccess(dbContext, _currentUser));
         var query = new ReplaceMealIdeaQuery(
             null, null, null, null, Day: 1, replaced.Id, KeptMealIds: [kept.Id], SeenMealIds: []);
 
