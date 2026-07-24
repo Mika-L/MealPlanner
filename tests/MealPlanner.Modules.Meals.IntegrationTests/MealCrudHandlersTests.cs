@@ -65,7 +65,7 @@ public sealed class MealCrudHandlersTests(MsSqlFixture fixture)
             20,
             ["salade", "tomate"]);
 
-        var result = await new UpdateMealHandler(dbContext, _currentUser).HandleAsync(command, cancellationToken);
+        var result = await new UpdateMealHandler(dbContext, new HouseholdAccess(dbContext, _currentUser)).HandleAsync(command, cancellationToken);
 
         result.IsSuccess.Should().BeTrue();
 
@@ -88,7 +88,7 @@ public sealed class MealCrudHandlersTests(MsSqlFixture fixture)
         var command = new UpdateMealCommand(
             Guid.CreateVersion7(), "Nom", "Description", [Season.Summer], [MealStyle.Quick], 15, []);
 
-        var result = await new UpdateMealHandler(dbContext, _currentUser).HandleAsync(command, cancellationToken);
+        var result = await new UpdateMealHandler(dbContext, new HouseholdAccess(dbContext, _currentUser)).HandleAsync(command, cancellationToken);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(SharedKernel.Results.ErrorType.NotFound);
@@ -108,7 +108,7 @@ public sealed class MealCrudHandlersTests(MsSqlFixture fixture)
         var command = new UpdateMealCommand(
             foreignMeal.Id, "Détournée", "", [Season.Summer], [MealStyle.Quick], 15, []);
 
-        var result = await new UpdateMealHandler(dbContext, _currentUser).HandleAsync(command, cancellationToken);
+        var result = await new UpdateMealHandler(dbContext, new HouseholdAccess(dbContext, _currentUser)).HandleAsync(command, cancellationToken);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Type.Should().Be(SharedKernel.Results.ErrorType.NotFound);
@@ -124,7 +124,7 @@ public sealed class MealCrudHandlersTests(MsSqlFixture fixture)
         dbContext.Meals.Add(meal);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var result = await new DeleteMealHandler(dbContext, _currentUser).HandleAsync(
+        var result = await new DeleteMealHandler(dbContext, new HouseholdAccess(dbContext, _currentUser)).HandleAsync(
             new DeleteMealCommand(meal.Id), cancellationToken);
 
         result.IsSuccess.Should().BeTrue();
@@ -138,7 +138,7 @@ public sealed class MealCrudHandlersTests(MsSqlFixture fixture)
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var dbContext = await CreateFreshDbContextAsync(cancellationToken);
 
-        var result = await new DeleteMealHandler(dbContext, _currentUser).HandleAsync(
+        var result = await new DeleteMealHandler(dbContext, new HouseholdAccess(dbContext, _currentUser)).HandleAsync(
             new DeleteMealCommand(Guid.CreateVersion7()), cancellationToken);
 
         result.IsFailure.Should().BeTrue();
@@ -156,7 +156,7 @@ public sealed class MealCrudHandlersTests(MsSqlFixture fixture)
             new Meal(OwnerId, "Avocado toast", "Rapide", Season.AllYear, MealStyle.Quick, 5));
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var result = await new ListMealsHandler(dbContext, _currentUser)
+        var result = await new ListMealsHandler(dbContext, new HouseholdAccess(dbContext, _currentUser))
             .HandleAsync(new ListMealsQuery(null, Page: 1, PageSize: 24), cancellationToken);
 
         result.IsSuccess.Should().BeTrue();
@@ -178,7 +178,7 @@ public sealed class MealCrudHandlersTests(MsSqlFixture fixture)
             new Meal(Guid.CreateVersion7(), "Celle d'un autre", "", Season.AllYear, MealStyle.Quick, 10));
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var result = await new ListMealsHandler(dbContext, _currentUser)
+        var result = await new ListMealsHandler(dbContext, new HouseholdAccess(dbContext, _currentUser))
             .HandleAsync(new ListMealsQuery(null, Page: 1, PageSize: 24), cancellationToken);
 
         result.IsSuccess.Should().BeTrue();
@@ -199,7 +199,7 @@ public sealed class MealCrudHandlersTests(MsSqlFixture fixture)
         dbContext.Meals.AddRange(byName, byIngredient, unrelated);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var result = await new ListMealsHandler(dbContext, _currentUser)
+        var result = await new ListMealsHandler(dbContext, new HouseholdAccess(dbContext, _currentUser))
             .HandleAsync(new ListMealsQuery("tomate", Page: 1, PageSize: 24), cancellationToken);
 
         result.IsSuccess.Should().BeTrue();
@@ -220,11 +220,11 @@ public sealed class MealCrudHandlersTests(MsSqlFixture fixture)
         await dbContext.SaveChangesAsync(cancellationToken);
 
         // "GATEAU" (majuscules, sans accent) doit retrouver "Gâteau au café".
-        var byName = await new ListMealsHandler(dbContext, _currentUser)
+        var byName = await new ListMealsHandler(dbContext, new HouseholdAccess(dbContext, _currentUser))
             .HandleAsync(new ListMealsQuery("GATEAU", Page: 1, PageSize: 24), cancellationToken);
 
         // "creme" (minuscules, sans accent) doit retrouver la recette via son ingrédient "Crème fraîche".
-        var byIngredientSearch = await new ListMealsHandler(dbContext, _currentUser)
+        var byIngredientSearch = await new ListMealsHandler(dbContext, new HouseholdAccess(dbContext, _currentUser))
             .HandleAsync(new ListMealsQuery("creme", Page: 1, PageSize: 24), cancellationToken);
 
         byName.Value.Meals.Should().ContainSingle().Which.Name.Should().Be("Gâteau au café");
@@ -245,7 +245,7 @@ public sealed class MealCrudHandlersTests(MsSqlFixture fixture)
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var secondPage = await new ListMealsHandler(dbContext, _currentUser)
+        var secondPage = await new ListMealsHandler(dbContext, new HouseholdAccess(dbContext, _currentUser))
             .HandleAsync(new ListMealsQuery(null, Page: 2, PageSize: 2), cancellationToken);
 
         secondPage.IsSuccess.Should().BeTrue();

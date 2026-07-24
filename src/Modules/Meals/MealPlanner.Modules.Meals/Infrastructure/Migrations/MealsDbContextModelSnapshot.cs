@@ -22,6 +22,63 @@ namespace MealPlanner.Modules.Meals.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("MealPlanner.Modules.Meals.Domain.Household", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Meals_Households", (string)null);
+                });
+
+            modelBuilder.Entity("MealPlanner.Modules.Meals.Domain.HouseholdInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("InvitedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("InvitedUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId");
+
+                    b.HasIndex("InvitedUserId");
+
+                    b.ToTable("Meals_HouseholdInvitations", (string)null);
+                });
+
+            modelBuilder.Entity("MealPlanner.Modules.Meals.Domain.HouseholdMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Meals_HouseholdMembers", (string)null);
+                });
+
             modelBuilder.Entity("MealPlanner.Modules.Meals.Domain.Meal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -79,6 +136,24 @@ namespace MealPlanner.Modules.Meals.Infrastructure.Migrations
                     b.HasIndex("Name");
 
                     b.ToTable("Meals_Ingredients", (string)null);
+                });
+
+            modelBuilder.Entity("MealPlanner.Modules.Meals.Domain.HouseholdInvitation", b =>
+                {
+                    b.HasOne("MealPlanner.Modules.Meals.Domain.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MealPlanner.Modules.Meals.Domain.HouseholdMember", b =>
+                {
+                    b.HasOne("MealPlanner.Modules.Meals.Domain.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MealPlanner.Modules.Meals.Domain.MealIngredient", b =>

@@ -2,20 +2,22 @@ using MealPlanner.Modules.Meals.Domain;
 using MealPlanner.Modules.Meals.Features.GenerateMealIdeas;
 using MealPlanner.Modules.Meals.Infrastructure;
 using MealPlanner.SharedKernel.Cqrs;
-using MealPlanner.SharedKernel.Identity;
 using MealPlanner.SharedKernel.Results;
 
 using Microsoft.EntityFrameworkCore;
 
 namespace MealPlanner.Modules.Meals.Features.ReplaceMealIdea;
 
-internal sealed class ReplaceMealIdeaHandler(MealsDbContext dbContext, ICurrentUser currentUser)
+internal sealed class ReplaceMealIdeaHandler(MealsDbContext dbContext, HouseholdAccess householdAccess)
     : IQueryHandler<ReplaceMealIdeaQuery, Result<ReplaceMealIdeaResponse>>
 {
     public async Task<Result<ReplaceMealIdeaResponse>> HandleAsync(
         ReplaceMealIdeaQuery query,
         CancellationToken cancellationToken)
     {
+        // Le remplacement pioche dans le catalogue du foyer (tous les membres), comme la génération.
+        var ownerIds = await householdAccess.GetAccessibleOwnerIdsAsync(cancellationToken);
+
         var pantry = query.IncludeIngredients is { Count: > 0 } includeIngredients
             ? PantryMatcher.BuildPantry(includeIngredients)
             : null;
@@ -23,7 +25,7 @@ internal sealed class ReplaceMealIdeaHandler(MealsDbContext dbContext, ICurrentU
         // Ingrédients du frigo déjà consommés par les repas conservés (règle « un ingrédient = un repas »).
         var consumed = pantry is null
             ? new HashSet<string>()
-            : await BuildConsumedIngredientsAsync(query.KeptMealIds, pantry, cancellationToken);
+            : await BuildConsumedIngredientsAsync(ownerIds, query.KeptMealIds, pantry, cancellationToken);
 
         // La recette affichée et les repas conservés ne sont jamais repiochés.
         var pinnedIds = query.KeptMealIds.Append(query.ReplacedMealId).ToArray();
@@ -34,8 +36,8 @@ internal sealed class ReplaceMealIdeaHandler(MealsDbContext dbContext, ICurrentU
         var freshlyExcluded = pinnedIds.Concat(query.SeenMealIds).Distinct().ToArray();
 
         var replacement =
-            await SelectReplacementAsync(query, freshlyExcluded, pantry, consumed, cancellationToken)
-            ?? await SelectReplacementAsync(query, pinnedIds, pantry, consumed, cancellationToken);
+            await SelectReplacementAsync(query, ownerIds, freshlyExcluded, pantry, consumed, cancellationToken)
+            ?? await SelectReplacementAsync(query, ownerIds, pinnedIds, pantry, consumed, cancellationToken);
 
         if (replacement is null)
         {
@@ -64,13 +66,14 @@ internal sealed class ReplaceMealIdeaHandler(MealsDbContext dbContext, ICurrentU
     // recette neutre (aucun ingrédient du frigo).
     private async Task<Selection?> SelectReplacementAsync(
         ReplaceMealIdeaQuery query,
+        IReadOnlyList<Guid> ownerIds,
         IReadOnlyList<Guid> excludedIds,
         IReadOnlyList<PantryTerm>? pantry,
         IReadOnlySet<string> consumed,
         CancellationToken cancellationToken)
     {
         var candidatesQuery = dbContext.Meals
-            .Where(meal => meal.OwnerId == currentUser.UserId)
+            .Where(meal => ownerIds.Contains(meal.OwnerId))
             .Where(meal => !excludedIds.Contains(meal.Id))
             .Include(meal => meal.Ingredients)
             .AsQueryable();
@@ -119,13 +122,14 @@ internal sealed class ReplaceMealIdeaHandler(MealsDbContext dbContext, ICurrentU
 
     // Ingrédients du frigo déjà consommés par les repas conservés du planning.
     private async Task<HashSet<string>> BuildConsumedIngredientsAsync(
+        IReadOnlyList<Guid> ownerIds,
         IReadOnlyList<Guid> keptMealIds,
         IReadOnlyList<PantryTerm> pantry,
         CancellationToken cancellationToken)
     {
         var keptIds = keptMealIds.ToArray();
         var keptMeals = await dbContext.Meals
-            .Where(meal => meal.OwnerId == currentUser.UserId && keptIds.Contains(meal.Id))
+            .Where(meal => ownerIds.Contains(meal.OwnerId) && keptIds.Contains(meal.Id))
             .Include(meal => meal.Ingredients)
             .ToListAsync(cancellationToken);
 

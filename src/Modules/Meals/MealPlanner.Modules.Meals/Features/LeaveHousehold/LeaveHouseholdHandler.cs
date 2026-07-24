@@ -1,0 +1,45 @@
+using MealPlanner.Modules.Meals.Infrastructure;
+using MealPlanner.SharedKernel.Cqrs;
+using MealPlanner.SharedKernel.Identity;
+using MealPlanner.SharedKernel.Results;
+
+using Microsoft.EntityFrameworkCore;
+
+namespace MealPlanner.Modules.Meals.Features.LeaveHousehold;
+
+internal sealed class LeaveHouseholdHandler(MealsDbContext dbContext, ICurrentUser currentUser)
+    : ICommandHandler<LeaveHouseholdCommand, Result>
+{
+    public async Task<Result> HandleAsync(LeaveHouseholdCommand command, CancellationToken cancellationToken)
+    {
+        var me = currentUser.UserId;
+
+        var membership = await dbContext.HouseholdMembers
+            .FirstOrDefaultAsync(member => member.UserId == me, cancellationToken);
+
+        if (membership is null)
+        {
+            return Result.Failure(Error.Conflict("Household.NotInHousehold", "Vous n'appartenez à aucun foyer."));
+        }
+
+        var householdId = membership.HouseholdId;
+        dbContext.HouseholdMembers.Remove(membership);
+
+        // Foyer vide après mon départ : on le supprime (les invitations en attente tombent en cascade).
+        var othersRemain = await dbContext.HouseholdMembers
+            .AnyAsync(member => member.HouseholdId == householdId && member.UserId != me, cancellationToken);
+        if (!othersRemain)
+        {
+            var household = await dbContext.Households
+                .FirstOrDefaultAsync(household => household.Id == householdId, cancellationToken);
+            if (household is not null)
+            {
+                dbContext.Households.Remove(household);
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success();
+    }
+}

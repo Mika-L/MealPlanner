@@ -1,23 +1,23 @@
 using MealPlanner.Modules.Meals.Domain;
 using MealPlanner.Modules.Meals.Infrastructure;
 using MealPlanner.SharedKernel.Cqrs;
-using MealPlanner.SharedKernel.Identity;
 using MealPlanner.SharedKernel.Results;
 
 using Microsoft.EntityFrameworkCore;
 
 namespace MealPlanner.Modules.Meals.Features.ListMeals;
 
-internal sealed class ListMealsHandler(MealsDbContext dbContext, ICurrentUser currentUser)
+internal sealed class ListMealsHandler(MealsDbContext dbContext, HouseholdAccess householdAccess)
     : IQueryHandler<ListMealsQuery, Result<ListMealsResponse>>
 {
     public async Task<Result<ListMealsResponse>> HandleAsync(
         ListMealsQuery query,
         CancellationToken cancellationToken)
     {
-        // Chaque utilisateur ne voit que ses propres recettes.
+        // On voit les recettes de tous les membres de son foyer (ou les siennes seules sans foyer).
+        var ownerIds = await householdAccess.GetAccessibleOwnerIdsAsync(cancellationToken);
         var owned = dbContext.Meals
-            .Where(meal => meal.OwnerId == currentUser.UserId)
+            .Where(meal => ownerIds.Contains(meal.OwnerId))
             .Include(meal => meal.Ingredients)
             .AsQueryable();
 
