@@ -1,3 +1,4 @@
+using MealPlanner.Modules.Meals.Domain;
 using MealPlanner.SharedKernel.Cqrs;
 using MealPlanner.SharedKernel.Results;
 
@@ -15,5 +16,11 @@ public sealed record GenerateShoppingListResponse(
     IReadOnlyList<ShoppingListItem> ToBuy,
     IReadOnlyList<ShoppingListItem> AlreadyAvailable);
 
-/// <summary>Une ligne de la liste, avec les recettes du planning qui utilisent l'ingrédient.</summary>
-public sealed record ShoppingListItem(string Name, IReadOnlyList<string> UsedBy);
+/// <summary>
+/// Une ligne de la liste, avec son rayon de magasin (déduit du nom) et les recettes du planning
+/// qui utilisent l'ingrédient.
+/// </summary>
+public sealed record ShoppingListItem(
+    string Name,
+    IngredientCategory Category,
+    IReadOnlyList<string> UsedBy);

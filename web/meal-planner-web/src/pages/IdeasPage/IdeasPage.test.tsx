@@ -41,8 +41,8 @@ async function generate(ideas: MealIdea[]) {
 function shoppingList(overrides: Partial<ShoppingList> = {}): ShoppingList {
   return {
     toBuy: [
-      { name: 'oignon', usedBy: ['Soupe'] },
-      { name: 'Tomate', usedBy: ['Omelette', 'Soupe'] },
+      { name: 'oignon', category: 'FruitsAndVegetables', usedBy: ['Soupe'] },
+      { name: 'Tomate', category: 'FruitsAndVegetables', usedBy: ['Omelette', 'Soupe'] },
     ],
     alreadyAvailable: [],
     ...overrides,
