@@ -573,6 +573,22 @@ button[type='submit']:hover,
   color: var(--text-soft);
 }
 
+/* Intertitres de rayon : plus discrets que « Déjà au frigo », ils scandent la liste sans la découper.
+   Sélecteur doublé pour passer devant `.shopping__panel h3` ci-dessus. */
+.shopping__panel .shopping__category {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-soft);
+}
+
+/* Le premier rayon suit immédiatement le titre du panneau : pas besoin d'un blanc de séparation. */
+.shopping__panel .shopping__category:first-of-type {
+  margin-top: 0.25rem;
+}
+
 .shopping__items {
   list-style: none;
   margin: 0;

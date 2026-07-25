@@ -37,6 +37,32 @@ public sealed class GenerateShoppingListHandlerTests(MsSqlFixture fixture)
     }
 
     [Fact]
+    public async Task Should_categorize_and_order_items_by_store_aisle()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var dbContext = await fixture.CreateFreshDbContextAsync(cancellationToken);
+
+        // Saisis dans le désordre : la liste doit ressortir dans l'ordre de parcours du magasin.
+        var dessert = new Meal(OwnerId, "Tarte", "", Season.Summer, MealStyle.Gourmet, 50);
+        dessert.AddIngredient("sucre");
+        dessert.AddIngredient("tomate");
+        dessert.AddIngredient("poulet");
+        dbContext.Meals.Add(dessert);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        var handler = new GenerateShoppingListHandler(dbContext, dbContext.AccessFor(OwnerId));
+        var query = new GenerateShoppingListQuery([dessert.Id], null);
+
+        var result = await handler.HandleAsync(query, cancellationToken);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.ToBuy.Select(item => (item.Name, item.Category)).Should().Equal(
+            ("tomate", IngredientCategory.FruitsAndVegetables),
+            ("poulet", IngredientCategory.MeatAndFish),
+            ("sucre", IngredientCategory.SweetGrocery));
+    }
+
+    [Fact]
     public async Task Should_deduplicate_ingredients_ignoring_accents()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

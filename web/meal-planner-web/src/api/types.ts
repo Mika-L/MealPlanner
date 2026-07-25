@@ -13,6 +13,32 @@ export const mealStyles = [
 ] as const
 export type MealStyleName = (typeof mealStyles)[number]
 
+// L'ordre du tableau est celui d'un parcours de supermarché : il sert d'ordre d'affichage des rayons.
+export const ingredientCategories = [
+  'FruitsAndVegetables',
+  'MeatAndFish',
+  'Dairy',
+  'SavoryGrocery',
+  'SweetGrocery',
+  'Bakery',
+  'Frozen',
+  'Beverages',
+  'Other',
+] as const
+export type IngredientCategory = (typeof ingredientCategories)[number]
+
+export const ingredientCategoryLabels: Record<IngredientCategory, string> = {
+  FruitsAndVegetables: 'Fruits & légumes',
+  MeatAndFish: 'Viande & poisson',
+  Dairy: 'Crèmerie',
+  SavoryGrocery: 'Épicerie salée',
+  SweetGrocery: 'Épicerie sucrée',
+  Bakery: 'Boulangerie',
+  Frozen: 'Surgelés',
+  Beverages: 'Boissons',
+  Other: 'Autre',
+}
+
 export interface MealCriteria {
   season: SeasonName | null
   style: MealStyleName | null
@@ -34,6 +60,7 @@ export interface MealIdea {
 
 export interface ShoppingListItem {
   name: string
+  category: IngredientCategory
   usedBy: string[]
 }
 
