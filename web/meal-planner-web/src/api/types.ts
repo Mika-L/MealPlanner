@@ -32,6 +32,16 @@ export interface MealIdea {
   matchedIngredients: string[]
 }
 
+export interface ShoppingListItem {
+  name: string
+  usedBy: string[]
+}
+
+export interface ShoppingList {
+  toBuy: ShoppingListItem[]
+  alreadyAvailable: ShoppingListItem[]
+}
+
 export interface Recipe {
   id: string
   name: string

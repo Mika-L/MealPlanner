@@ -1,4 +1,4 @@
-import type { MealCriteria, MealIdea } from './types'
+import type { MealCriteria, MealIdea, ShoppingList } from './types'
 import { apiFetch } from './client'
 
 interface GenerateMealIdeasResponse {
@@ -74,4 +74,28 @@ export async function replaceMealIdea(
 
   const payload = (await response.json()) as ReplaceMealIdeaResponse
   return payload.meal
+}
+
+/**
+ * Construit la liste de courses du planning validé : les ingrédients de tous les repas retenus,
+ * dédoublonnés par l'API (casse/accents), avec à part ceux déjà couverts par le frigo
+ * (`availableIngredients`, les mêmes que ceux des critères de génération).
+ */
+export async function generateShoppingList(
+  mealIds: string[],
+  availableIngredients: string[],
+  signal?: AbortSignal,
+): Promise<ShoppingList> {
+  const response = await apiFetch('/api/meals/shopping-list', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mealIds, availableIngredients }),
+    signal,
+  })
+
+  if (!response.ok) {
+    throw new Error(`La génération de la liste de courses a échoué (HTTP ${response.status}).`)
+  }
+
+  return (await response.json()) as ShoppingList
 }
