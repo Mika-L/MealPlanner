@@ -34,13 +34,20 @@ internal sealed class GenerateShoppingListHandler(MealsDbContext dbContext, Hous
 
         // Un même ingrédient sous plusieurs graphies (« Tomate », « tomate ») ne fait qu'une ligne :
         // on groupe sur la forme normalisée et on garde la première graphie rencontrée.
+        // La liste est ensuite ordonnée comme un parcours de magasin : par rayon, puis alphabétiquement.
         var items = orderedMeals
             .SelectMany(meal => meal.Ingredients.Select(ingredient => (MealName: meal.Name, IngredientName: ingredient.Name)))
             .GroupBy(entry => SearchText.Normalize(entry.IngredientName))
-            .Select(group => new ShoppingListItem(
-                group.First().IngredientName.Trim(),
-                group.Select(entry => entry.MealName).Distinct().ToList()))
-            .OrderBy(item => SearchText.Normalize(item.Name), StringComparer.Ordinal)
+            .Select(group =>
+            {
+                var name = group.First().IngredientName.Trim();
+                return new ShoppingListItem(
+                    name,
+                    IngredientCategorizer.Categorize(name),
+                    group.Select(entry => entry.MealName).Distinct().ToList());
+            })
+            .OrderBy(item => item.Category)
+            .ThenBy(item => SearchText.Normalize(item.Name), StringComparer.Ordinal)
             .ToList();
 
         // Les ingrédients déjà au frigo ne sont pas à acheter, mais restent visibles à part :

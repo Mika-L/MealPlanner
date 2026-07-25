@@ -22,7 +22,7 @@ afterEach(() => {
 
 function list(overrides: Partial<ShoppingListData> = {}): ShoppingListData {
   return {
-    toBuy: [{ name: 'Tomate', usedBy: ['Omelette', 'Soupe'] }],
+    toBuy: [{ name: 'Tomate', category: 'FruitsAndVegetables', usedBy: ['Omelette', 'Soupe'] }],
     alreadyAvailable: [],
     ...overrides,
   }
@@ -76,8 +76,8 @@ describe('ShoppingList', () => {
     const user = renderComponent(
       list({
         toBuy: [
-          { name: 'Tomate', usedBy: ['Omelette', 'Soupe'] },
-          { name: 'oignon', usedBy: ['Soupe', 'Curry'] },
+          { name: 'Tomate', category: 'FruitsAndVegetables', usedBy: ['Omelette', 'Soupe'] },
+          { name: 'oignon', category: 'FruitsAndVegetables', usedBy: ['Soupe', 'Curry'] },
         ],
       }),
     )
@@ -93,7 +93,9 @@ describe('ShoppingList', () => {
 
   it('keeps the count singular for an ingredient used by a single recipe', () => {
     stubWidths(400, 80)
-    renderComponent(list({ toBuy: [{ name: 'Safran', usedBy: ['Risotto'] }] }))
+    renderComponent(
+      list({ toBuy: [{ name: 'Safran', category: 'SavoryGrocery', usedBy: ['Risotto'] }] }),
+    )
 
     expect(screen.getByRole('button', { name: '1 recette' })).toBeInTheDocument()
   })
@@ -112,14 +114,64 @@ describe('ShoppingList', () => {
   it('lists the fridge ingredients apart from the purchases', () => {
     renderComponent(
       list({
-        toBuy: [{ name: 'oignon', usedBy: ['Soupe'] }],
-        alreadyAvailable: [{ name: 'œuf', usedBy: ['Omelette'] }],
+        toBuy: [{ name: 'oignon', category: 'FruitsAndVegetables', usedBy: ['Soupe'] }],
+        alreadyAvailable: [{ name: 'œuf', category: 'Dairy', usedBy: ['Omelette'] }],
       }),
     )
 
     expect(screen.getByRole('heading', { name: 'Déjà au frigo' })).toBeInTheDocument()
     expect(screen.getByText('œuf')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'œuf' })).not.toBeInTheDocument()
+  })
+
+  it('groups the purchases by store aisle, in walking order', () => {
+    renderComponent(
+      list({
+        toBuy: [
+          { name: 'Tomate', category: 'FruitsAndVegetables', usedBy: ['Soupe'] },
+          { name: 'Poulet', category: 'MeatAndFish', usedBy: ['Curry'] },
+          { name: 'Sucre', category: 'SweetGrocery', usedBy: ['Gâteau'] },
+        ],
+      }),
+    )
+
+    expect(screen.getAllByRole('heading', { level: 3 }).map((aisle) => aisle.textContent)).toEqual([
+      'Fruits & légumes',
+      'Viande & poisson',
+      'Épicerie sucrée',
+    ])
+
+    const meat = screen.getByRole('list', { name: 'Viande & poisson' })
+    expect(within(meat).getByRole('checkbox', { name: 'Poulet' })).toBeInTheDocument()
+    expect(within(meat).queryByRole('checkbox', { name: 'Tomate' })).not.toBeInTheDocument()
+  })
+
+  it('leaves out the aisles with nothing to buy', () => {
+    renderComponent(
+      list({ toBuy: [{ name: 'Sucre', category: 'SweetGrocery', usedBy: ['Gâteau'] }] }),
+    )
+
+    expect(screen.getByRole('heading', { name: 'Épicerie sucrée' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
+  })
+
+  it('keeps the fridge ingredients flat, without aisle headings', () => {
+    renderComponent(
+      list({
+        toBuy: [{ name: 'Sucre', category: 'SweetGrocery', usedBy: ['Gâteau'] }],
+        alreadyAvailable: [
+          { name: 'œuf', category: 'Dairy', usedBy: ['Omelette'] },
+          { name: 'lait', category: 'Dairy', usedBy: ['Crêpes'] },
+        ],
+      }),
+    )
+
+    // Le seul rayon affiché est celui des achats : le frigo n'ouvre pas de « Crèmerie ».
+    expect(
+      screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(['Épicerie sucrée', 'Déjà au frigo'])
+    expect(screen.getByText('œuf')).toBeInTheDocument()
+    expect(screen.getByText('lait')).toBeInTheDocument()
   })
 
   it('states that nothing needs buying when the fridge covers the plan', () => {

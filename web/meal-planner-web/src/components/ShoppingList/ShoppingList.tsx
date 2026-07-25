@@ -1,6 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react'
 
-import type { ShoppingList as ShoppingListData, ShoppingListItem } from '../../api/types'
+import {
+  ingredientCategories,
+  ingredientCategoryLabels,
+  type ShoppingList as ShoppingListData,
+  type ShoppingListItem,
+} from '../../api/types'
 
 interface ShoppingListProps {
   list: ShoppingListData
@@ -8,12 +13,21 @@ interface ShoppingListProps {
 
 export function ShoppingList({ list }: ShoppingListProps) {
   const [checkedItems, setCheckedItems] = useState<string[]>([])
+  const aislePrefix = useId()
 
   const toggleItem = (name: string) => {
     setCheckedItems((current) =>
       current.includes(name) ? current.filter((item) => item !== name) : [...current, name],
     )
   }
+
+  // Un bloc par rayon, dans l'ordre du parcours en magasin ; les rayons sans achat disparaissent.
+  const sections = ingredientCategories
+    .map((category) => ({
+      category,
+      items: list.toBuy.filter((item) => item.category === category),
+    }))
+    .filter((section) => section.items.length > 0)
 
   return (
     <div className="shopping__panel">
@@ -22,16 +36,23 @@ export function ShoppingList({ list }: ShoppingListProps) {
       {list.toBuy.length === 0 ? (
         <p className="shopping__hint">Rien à acheter : le frigo couvre tout le planning.</p>
       ) : (
-        <ul className="shopping__items">
-          {list.toBuy.map((item) => (
-            <ShoppingRow
-              key={item.name}
-              item={item}
-              checked={checkedItems.includes(item.name)}
-              onToggle={() => toggleItem(item.name)}
-            />
-          ))}
-        </ul>
+        sections.map((section) => (
+          <Fragment key={section.category}>
+            <h3 id={aislePrefix + section.category} className="shopping__category">
+              {ingredientCategoryLabels[section.category]}
+            </h3>
+            <ul className="shopping__items" aria-labelledby={aislePrefix + section.category}>
+              {section.items.map((item) => (
+                <ShoppingRow
+                  key={item.name}
+                  item={item}
+                  checked={checkedItems.includes(item.name)}
+                  onToggle={() => toggleItem(item.name)}
+                />
+              ))}
+            </ul>
+          </Fragment>
+        ))
       )}
 
       {list.alreadyAvailable.length > 0 && (
