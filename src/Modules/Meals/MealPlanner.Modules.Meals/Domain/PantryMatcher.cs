@@ -24,4 +24,11 @@ public static class PantryMatcher
             .Where(term => meal.Ingredients.Any(ingredient =>
                 SearchText.Normalize(ingredient.Name).Contains(term.Normalized)))
             .ToList();
+
+    /// <summary>Vrai si l'ingrédient est déjà couvert par le frigo (il <em>contient</em> un terme normalisé).</summary>
+    public static bool IsCovered(string ingredientName, IReadOnlyList<PantryTerm> pantry)
+    {
+        var normalized = SearchText.Normalize(ingredientName);
+        return pantry.Any(term => normalized.Contains(term.Normalized));
+    }
 }

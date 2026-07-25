@@ -481,6 +481,156 @@ button[type='submit']:hover,
   color: var(--accent-strong);
 }
 
+/* ---------- Liste de courses ---------- */
+
+.shopping {
+  margin-top: 1.5rem;
+}
+
+.shopping__panel {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  max-width: 640px;
+}
+
+.shopping__panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.28rem;
+}
+
+.shopping__panel h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.95rem;
+  color: var(--text-soft);
+}
+
+.shopping__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.shopping__line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.shopping__item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.shopping__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shopping__name--done {
+  text-decoration: line-through;
+  color: var(--text-soft);
+}
+
+/* La cellule des pastilles prend toute la place restante (base 0) : sa largeur ne dépend pas de son
+   contenu, ce qui rend stable la mesure « les pastilles tiennent-elles ? » faite par le composant. */
+.shopping__used-by {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Replié, le compteur ne doit jamais être coupé : la cellule lui réserve sa largeur et c'est le nom
+   de l'ingrédient qui cède (ellipsis) sur les lignes trop étroites. */
+.shopping__used-by--folded {
+  min-width: max-content;
+}
+
+.shopping__recipes {
+  list-style: none;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+}
+
+/* Replié : la rangée complète sort du flux (le compteur prend sa place) mais reste mesurable. */
+.shopping__recipes--folded {
+  position: absolute;
+  top: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Dépliée sous la ligne, la rangée passe librement à la ligne. */
+.shopping__recipes--expanded {
+  flex-wrap: wrap;
+  margin: 0.4rem 0 0.5rem 1.9rem;
+}
+
+.shopping__toggle {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent-ink);
+  background: var(--accent-bg);
+  border-color: transparent;
+}
+
+.shopping__toggle:hover {
+  border-color: var(--accent-border);
+}
+
+.shopping__chevron {
+  display: inline-block;
+  margin-left: 0.35rem;
+  font-size: 0.7rem;
+  transition: transform 0.15s ease;
+}
+
+.shopping__toggle[aria-expanded='true'] .shopping__chevron {
+  transform: rotate(180deg);
+}
+
+.shopping__recipe {
+  background: var(--accent-bg);
+  color: var(--accent-ink);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.shopping__available {
+  color: var(--text-soft);
+}
+
+.shopping__available::before {
+  content: '✓ ';
+  color: var(--accent-ink);
+}
+
+.shopping__hint {
+  color: var(--text-soft);
+  margin: 0;
+}
+
 /* ---------- Page Préférences ---------- */
 
 .prefs {
