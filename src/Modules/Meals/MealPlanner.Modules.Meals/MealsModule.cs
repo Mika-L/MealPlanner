@@ -4,6 +4,7 @@ using MealPlanner.Modules.Meals.Features.CancelInvitation;
 using MealPlanner.Modules.Meals.Features.CreateMeal;
 using MealPlanner.Modules.Meals.Features.DeleteMeal;
 using MealPlanner.Modules.Meals.Features.GenerateMealIdeas;
+using MealPlanner.Modules.Meals.Features.GenerateShoppingList;
 using MealPlanner.Modules.Meals.Features.GetHousehold;
 using MealPlanner.Modules.Meals.Features.InviteToHousehold;
 using MealPlanner.Modules.Meals.Features.LeaveHousehold;
@@ -51,6 +52,7 @@ public static class MealsModule
     {
         GenerateMealIdeasEndpoint.Map(endpoints);
         ReplaceMealIdeaEndpoint.Map(endpoints);
+        GenerateShoppingListEndpoint.Map(endpoints);
         ListMealsEndpoint.Map(endpoints);
         CreateMealEndpoint.Map(endpoints);
         UpdateMealEndpoint.Map(endpoints);

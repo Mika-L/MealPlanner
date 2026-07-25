@@ -1,8 +1,9 @@
 import { useState } from 'react'
 
-import { generateMealIdeas, replaceMealIdea } from '../../api/mealsClient'
-import type { MealCriteria, MealIdea } from '../../api/types'
+import { generateMealIdeas, generateShoppingList, replaceMealIdea } from '../../api/mealsClient'
+import type { MealCriteria, MealIdea, ShoppingList as ShoppingListData } from '../../api/types'
 import { MealCriteriaForm } from '../../components/MealCriteriaForm/MealCriteriaForm'
+import { ShoppingList } from '../../components/ShoppingList/ShoppingList'
 
 export function IdeasPage() {
   const [ideas, setIdeas] = useState<MealIdea[]>([])
@@ -15,11 +16,17 @@ export function IdeasPage() {
   // nouvelle à chaque remplacement, si bien qu'une recette écartée ne réapparaît pas — ni le même jour,
   // ni un autre — tant que le pool éligible n'est pas épuisé.
   const [seen, setSeen] = useState<string[]>([])
+  // La liste de courses photographie le planning au moment de sa génération : dès que le planning
+  // change (nouvelle génération, remplacement d'une idée), elle est invalidée et repasse à null.
+  const [shoppingList, setShoppingList] = useState<ShoppingListData | null>(null)
+  const [shoppingStatus, setShoppingStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
   const handleSubmit = async (submitted: MealCriteria) => {
     setStatus('loading')
     setHasSearched(true)
     setNotice(null)
+    setShoppingList(null)
+    setShoppingStatus('idle')
     try {
       const generated = await generateMealIdeas(submitted)
       setIdeas(generated)
@@ -49,6 +56,8 @@ export function IdeasPage() {
       }
       const nextIdeas = ideas.map((idea) => (idea.day === target.day ? replacement : idea))
       setIdeas(nextIdeas)
+      setShoppingList(null)
+      setShoppingStatus('idle')
       // Une recette déjà vue qui ressort signale que le pool est épuisé : on repart de l'écran courant
       // pour reparcourir toutes les alternatives avant de boucler à nouveau.
       setSeen(
@@ -60,6 +69,22 @@ export function IdeasPage() {
       setNotice('Le remplacement a échoué. Réessaie.')
     } finally {
       setReplacingDay(null)
+    }
+  }
+
+  // Le planning affiché est la liste validée : la liste de courses agrège les ingrédients de ses
+  // repas, en écartant ceux déjà déclarés dans le frigo (critère « ingrédients disponibles »).
+  const handleShoppingList = async () => {
+    setShoppingStatus('loading')
+    try {
+      const list = await generateShoppingList(
+        ideas.map((idea) => idea.id),
+        criteria?.includeIngredients ?? [],
+      )
+      setShoppingList(list)
+      setShoppingStatus('idle')
+    } catch {
+      setShoppingStatus('error')
     }
   }
 
@@ -121,6 +146,29 @@ export function IdeasPage() {
           </li>
         ))}
       </ol>
+
+      {ideas.length > 0 && (
+        <section className="shopping" aria-label="Liste de courses">
+          {shoppingList === null ? (
+            <button
+              type="button"
+              className="shopping__generate"
+              onClick={() => void handleShoppingList()}
+              disabled={shoppingStatus === 'loading' || replacingDay !== null}
+            >
+              {shoppingStatus === 'loading' ? 'Génération…' : '🛒 Générer la liste de courses'}
+            </button>
+          ) : (
+            <ShoppingList list={shoppingList} />
+          )}
+
+          {shoppingStatus === 'error' && (
+            <p role="alert" className="app__error">
+              La génération de la liste de courses a échoué. Réessaie.
+            </p>
+          )}
+        </section>
+      )}
     </>
   )
 }

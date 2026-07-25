@@ -2,16 +2,18 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { generateMealIdeas, replaceMealIdea } from '../../api/mealsClient'
-import type { MealIdea } from '../../api/types'
+import { generateMealIdeas, generateShoppingList, replaceMealIdea } from '../../api/mealsClient'
+import type { MealIdea, ShoppingList } from '../../api/types'
 import { IdeasPage } from './IdeasPage'
 
 vi.mock('../../api/mealsClient', () => ({
   generateMealIdeas: vi.fn(),
+  generateShoppingList: vi.fn(),
   replaceMealIdea: vi.fn(),
 }))
 
 const mockedGenerate = vi.mocked(generateMealIdeas)
+const mockedShoppingList = vi.mocked(generateShoppingList)
 const mockedReplace = vi.mocked(replaceMealIdea)
 
 function idea(day: number, name: string): MealIdea {
@@ -36,9 +38,21 @@ async function generate(ideas: MealIdea[]) {
   return user
 }
 
+function shoppingList(overrides: Partial<ShoppingList> = {}): ShoppingList {
+  return {
+    toBuy: [
+      { name: 'oignon', usedBy: ['Soupe'] },
+      { name: 'Tomate', usedBy: ['Omelette', 'Soupe'] },
+    ],
+    alreadyAvailable: [],
+    ...overrides,
+  }
+}
+
 describe('IdeasPage', () => {
   beforeEach(() => {
     mockedGenerate.mockReset()
+    mockedShoppingList.mockReset()
     mockedReplace.mockReset()
   })
 
@@ -116,6 +130,49 @@ describe('IdeasPage', () => {
       [],
       ['Omelette'],
     )
+  })
+
+  it('builds the shopping list from the validated plan', async () => {
+    const user = await generate([idea(1, 'Omelette'), idea(2, 'Soupe')])
+
+    mockedShoppingList.mockResolvedValue(shoppingList())
+    await user.click(screen.getByRole('button', { name: /Générer la liste de courses/ }))
+
+    expect(await screen.findByRole('heading', { name: 'Liste de courses' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'oignon' })).toBeInTheDocument()
+    // Une ligne dédoublonnée affiche les recettes qui l'utilisent.
+    expect(screen.getByRole('checkbox', { name: 'Tomate' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Recettes utilisant Tomate' })).toBeInTheDocument()
+
+    // La liste est construite à partir des repas du planning affiché et des ingrédients du frigo.
+    expect(mockedShoppingList).toHaveBeenCalledWith(['Omelette', 'Soupe'], [])
+  })
+
+  it('invalidates the shopping list when the plan changes', async () => {
+    const user = await generate([idea(1, 'Omelette'), idea(2, 'Soupe')])
+
+    mockedShoppingList.mockResolvedValue(shoppingList())
+    await user.click(screen.getByRole('button', { name: /Générer la liste de courses/ }))
+    await screen.findByRole('heading', { name: 'Liste de courses' })
+
+    // Remplacer un repas rend la liste obsolète : elle disparaît au profit du bouton de génération.
+    mockedReplace.mockResolvedValue(idea(1, 'Gratin'))
+    await user.click(screen.getAllByRole('button', { name: /Remplacer/ })[0])
+    await screen.findByRole('heading', { name: 'Gratin' })
+
+    expect(screen.queryByRole('heading', { name: 'Liste de courses' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Générer la liste de courses/ })).toBeInTheDocument()
+  })
+
+  it('warns when the shopping list generation fails', async () => {
+    const user = await generate([idea(1, 'Omelette')])
+
+    mockedShoppingList.mockRejectedValue(new Error('boom'))
+    await user.click(screen.getByRole('button', { name: /Générer la liste de courses/ }))
+
+    expect(
+      await screen.findByText(/La génération de la liste de courses a échoué/),
+    ).toBeInTheDocument()
   })
 
   it('keeps the idea and warns when the API has no alternative', async () => {
