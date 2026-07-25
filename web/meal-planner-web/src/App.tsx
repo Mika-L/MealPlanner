@@ -1,6 +1,12 @@
 import { NavLink, Route, Routes, useNavigate } from 'react-router'
 
 import { useAuth } from './auth'
+import {
+  HouseholdIcon,
+  IdeasIcon,
+  PreferencesIcon,
+  RecipesIcon,
+} from './components/NavIcons/NavIcons'
 import { RequireAuth } from './components/RequireAuth/RequireAuth'
 import { AuthPage } from './pages/AuthPage/AuthPage'
 import { HouseholdPage } from './pages/HouseholdPage/HouseholdPage'
@@ -34,11 +40,41 @@ function App() {
           <>
             <nav className="app__nav" aria-label="Navigation principale">
               <NavLink to="/" end>
-                Idées de repas
+                <span className="app__nav-icon">
+                  <IdeasIcon />
+                </span>
+                <span className="app__nav-full">Idées de repas</span>
+                <span className="app__nav-short" aria-hidden="true">
+                  Idées
+                </span>
               </NavLink>
-              <NavLink to="/recettes">Mes recettes</NavLink>
-              <NavLink to="/foyer">Mon foyer</NavLink>
-              <NavLink to="/preferences">Préférences</NavLink>
+              <NavLink to="/recettes">
+                <span className="app__nav-icon">
+                  <RecipesIcon />
+                </span>
+                <span className="app__nav-full">Mes recettes</span>
+                <span className="app__nav-short" aria-hidden="true">
+                  Recettes
+                </span>
+              </NavLink>
+              <NavLink to="/foyer">
+                <span className="app__nav-icon">
+                  <HouseholdIcon />
+                </span>
+                <span className="app__nav-full">Mon foyer</span>
+                <span className="app__nav-short" aria-hidden="true">
+                  Foyer
+                </span>
+              </NavLink>
+              <NavLink to="/preferences">
+                <span className="app__nav-icon">
+                  <PreferencesIcon />
+                </span>
+                <span className="app__nav-full">Préférences</span>
+                <span className="app__nav-short" aria-hidden="true">
+                  Préférences
+                </span>
+              </NavLink>
             </nav>
 
             <div className="app__account">

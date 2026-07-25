@@ -67,6 +67,8 @@
   padding: 0.5rem 1.05rem;
   border-radius: 999px;
   text-decoration: none;
+  text-align: center;
+  white-space: nowrap;
   color: var(--text-soft);
   font-weight: 600;
   font-size: 0.92rem;
@@ -81,6 +83,70 @@
   color: #fff;
   background: var(--grad-warm);
   box-shadow: 0 6px 16px -6px rgba(var(--accent-glow), 0.65);
+}
+
+/* Icônes et libellés courts : réservés à la tab bar mobile */
+.app__nav-icon,
+.app__nav-short {
+  display: none;
+}
+
+/* Sur mobile, la navigation devient une tab bar fixée en bas de l'écran
+   (pattern natif iOS/Android : icône + libellé court, accessible au pouce) */
+@media (max-width: 640px) {
+  /* Le backdrop-filter de l'en-tête créerait un containing block : la nav
+     en position fixed se calerait sur l'en-tête au lieu du viewport */
+  .app__brand {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .app__nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.25rem;
+    padding: 0.4rem 0.6rem calc(0.4rem + env(safe-area-inset-bottom));
+    border-radius: 0;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 -8px 24px -12px rgba(0, 0, 0, 0.2);
+  }
+
+  .app__nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.4rem 0.2rem;
+    border-radius: var(--radius-md);
+    font-size: 0.68rem;
+  }
+
+  .app__nav-icon {
+    display: block;
+  }
+
+  .app__nav-icon svg {
+    display: block;
+  }
+
+  .app__nav-full {
+    display: none;
+  }
+
+  .app__nav-short {
+    display: block;
+  }
+
+  /* Le contenu ne doit pas finir caché sous la tab bar */
+  .app {
+    padding-bottom: 7rem;
+  }
 }
 
 /* ---------- Titres de page ---------- */
