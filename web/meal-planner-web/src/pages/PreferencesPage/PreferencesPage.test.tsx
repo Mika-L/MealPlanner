@@ -23,11 +23,12 @@ describe('PreferencesPage', () => {
     delete document.documentElement.dataset.palette
   })
 
-  it('offers both the Sauge and Coral themes', () => {
+  it('offers the Sauge, Corail and Ambre themes', () => {
     renderPage()
 
     expect(screen.getByRole('radio', { name: /Sauge/ })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Corail/ })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Ambre/ })).toBeInTheDocument()
   })
 
   it('selects Sauge by default', () => {
@@ -35,6 +36,7 @@ describe('PreferencesPage', () => {
 
     expect(screen.getByRole('radio', { name: /Sauge/ })).toBeChecked()
     expect(screen.getByRole('radio', { name: /Corail/ })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: /Ambre/ })).not.toBeChecked()
     expect(document.documentElement.dataset.palette).toBe('stone')
   })
 
@@ -47,5 +49,16 @@ describe('PreferencesPage', () => {
     expect(screen.getByRole('radio', { name: /Corail/ })).toBeChecked()
     expect(document.documentElement.dataset.palette).toBe('coral')
     expect(localStorage.getItem('mealplanner-theme')).toBe('coral')
+  })
+
+  it('applies and persists the Ambre theme when chosen', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(screen.getByRole('radio', { name: /Ambre/ }))
+
+    expect(screen.getByRole('radio', { name: /Ambre/ })).toBeChecked()
+    expect(document.documentElement.dataset.palette).toBe('amber')
+    expect(localStorage.getItem('mealplanner-theme')).toBe('amber')
   })
 })

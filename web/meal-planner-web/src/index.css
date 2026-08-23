@@ -1,7 +1,7 @@
 :root {
-  /* Thème par défaut = Corail (voir defaultTheme). Le thème actif est piloté
-     par [data-palette] sur <html> ; chaque palette ne redéfinit que ses tokens
-     de couleur. Le bloc :root porte aussi la palette « Sauge » (id 'stone'). */
+  /* Le thème actif est piloté par [data-palette] sur <html> ; chaque palette ne
+     redéfinit que ses tokens de couleur. Le bloc :root porte la palette par
+     défaut « Sauge » (id 'stone', voir defaultTheme). */
 
   /* Palette Sauge : teintes de la cuisine (façades vert sauge, chêne clair,
      mur blanc cassé, laiton) — accent sauge + secondaire laiton */
@@ -92,6 +92,42 @@
     0 28px 60px -24px rgba(255, 84, 112, 0.4), 0 12px 24px -14px rgba(28, 21, 36, 0.16);
 }
 
+/* Palette Ambre : ambiance nostalgique années 70 (orange brûlé → ocre → papier jauni) */
+:root[data-palette='amber'] {
+  --grad-warm: linear-gradient(135deg, #e08a3c 0%, #d2662f 48%, #b8492a 100%);
+  --grad-warm-soft: linear-gradient(135deg, #e5a256 0%, #d9773a 100%);
+
+  --accent: #c15a28;
+  --accent-strong: #a8481d;
+  --accent-ink: #8a3a14;
+  --accent-bg: rgba(193, 90, 40, 0.11);
+  --accent-border: rgba(193, 90, 40, 0.3);
+  --accent-2: #c8912f;
+  --accent-glow: 210, 102, 47;
+
+  --text: #6b5747;
+  --text-soft: #9a8878;
+  --text-h: #3b2a1d;
+
+  --bg: #fbf3e7;
+  --bg-tint-1: rgba(224, 138, 60, 0.18);
+  --bg-tint-2: rgba(200, 145, 47, 0.16);
+  --bg-tint-3: rgba(168, 90, 60, 0.11);
+
+  --surface: rgba(255, 252, 246, 0.74);
+  --surface-solid: #fffcf6;
+  --border: rgba(59, 42, 29, 0.09);
+  --border-strong: rgba(59, 42, 29, 0.16);
+
+  --field-bg: rgba(255, 253, 249, 0.72);
+
+  --shadow-sm: 0 1px 2px rgba(59, 42, 29, 0.07);
+  --shadow-md:
+    0 12px 30px -12px rgba(180, 92, 40, 0.3), 0 6px 14px -8px rgba(59, 42, 29, 0.13);
+  --shadow-lg:
+    0 28px 60px -24px rgba(180, 92, 40, 0.42), 0 12px 24px -14px rgba(59, 42, 29, 0.17);
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --accent: #a9c0a6;
@@ -144,6 +180,37 @@
     --surface: rgba(35, 28, 45, 0.66);
     --surface-solid: #221b2c;
     /* Redéfinis ici pour l'emporter sur le bloc Corail clair (même spécificité) */
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --field-bg: rgba(255, 255, 255, 0.05);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md:
+      0 14px 34px -14px rgba(0, 0, 0, 0.6), 0 6px 14px -8px rgba(0, 0, 0, 0.5);
+    --shadow-lg:
+      0 30px 64px -24px rgba(0, 0, 0, 0.7), 0 12px 24px -14px rgba(0, 0, 0, 0.55);
+  }
+
+  :root[data-palette='amber'] {
+    --accent: #ef9f6b;
+    --accent-strong: #f5b184;
+    --accent-ink: #f8c79f;
+    --accent-bg: rgba(239, 159, 107, 0.16);
+    --accent-border: rgba(239, 159, 107, 0.4);
+    --accent-2: #dfc07a;
+
+    --text: #c4b3a3;
+    --text-soft: #948376;
+    --text-h: #f7ece0;
+
+    --bg: #1b1410;
+    --bg-tint-1: rgba(224, 138, 60, 0.16);
+    --bg-tint-2: rgba(200, 145, 47, 0.14);
+    --bg-tint-3: rgba(168, 90, 60, 0.18);
+
+    --surface: rgba(44, 33, 26, 0.68);
+    --surface-solid: #2c211a;
+    /* Redéfinis ici pour l'emporter sur le bloc Ambre clair (même spécificité) */
     --border: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.16);
     --field-bg: rgba(255, 255, 255, 0.05);
